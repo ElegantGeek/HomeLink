@@ -12,3 +12,6 @@ keystore.properties
 # 杂项
 *.idsig
 .DS_Store
+
+# 发布手册只存本地 + 私有云，不入库
+RELEASE.md
