@@ -1,0 +1,14 @@
+# 构建产物与本地工具
+build/
+dist/
+tools/
+
+# 签名材料不入库
+keystore/
+keystore.properties
+*.jks
+*.keystore
+
+# 杂项
+*.idsig
+.DS_Store

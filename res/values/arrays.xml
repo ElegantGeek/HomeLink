@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 推荐作用域：模块只注入 system_server（系统框架 / android），不需要也不应该勾选桌面本身。 -->
+<resources>
+    <string-array name="xposed_scope">
+        <item>android</item>
+    </string-array>
+</resources>

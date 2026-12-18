@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.elegantgeek.homelink">
+
+    <uses-sdk
+        android:minSdkVersion="26"
+        android:targetSdkVersion="29" />
+
+    <application
+        android:label="HomeLink"
+        android:hasCode="true">
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="让第三方桌面读取并触发只有默认桌面才能用的应用快捷方式" />
+        <meta-data android:name="xposedminversion" android:value="82" />
+        <!-- 推荐作用域：必须用 android:resource 指向资源数组（LSPosed 读 metaData.getInt("xposedscope")，android:value 的引用不会被 PackageParser 存进 Bundle）。 -->
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+    </application>
+</manifest>
