@@ -3,12 +3,16 @@ package de.robv.android.xposed;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** JVM 逻辑测试用的 XposedHelpers：用反射真实模拟 findClassIfExists / findMethodExactIfExists / findAndHookMethod / getObjectField / call*。 */
 public final class XposedHelpers {
     public static Class<?> targetClass;
     public static final List<Hooked> HOOKS = new ArrayList<>();
+    /** 让指定方法名的 findAndHookMethod 抛异常，用来模拟「方法存在但 hook 安装失败」的 ROM。 */
+    public static final Set<String> throwOnHookMethods = new HashSet<>();
 
     public static final class Hooked {
         public final Class<?> clazz;
@@ -28,6 +32,7 @@ public final class XposedHelpers {
     public static void reset() {
         targetClass = null;
         HOOKS.clear();
+        throwOnHookMethods.clear();
     }
 
     public static final String SHORTCUT_SERVICE = "com.android.server.pm.ShortcutService";
@@ -52,6 +57,9 @@ public final class XposedHelpers {
 
     public static Object findAndHookMethod(Class<?> clazz, String methodName,
             Object... parameterTypesAndCallback) {
+        if (throwOnHookMethods.contains(methodName)) {
+            throw new RuntimeException("hook boom: " + methodName);
+        }
         XC_MethodHook callback =
                 (XC_MethodHook) parameterTypesAndCallback[parameterTypesAndCallback.length - 1];
         HOOKS.add(new Hooked(clazz, methodName, callback));

@@ -50,6 +50,19 @@ public class LogicTest {
         }
     }
 
+    /** 模拟 inner/outer 都在的 ROM，用来测「inner 安装失败 → 回退 outer」。 */
+    public static class FakeBothService {
+        public Context mContext;
+
+        boolean hasShortcutHostPermissionInner(String packageName, int userId) {
+            return false;
+        }
+
+        boolean hasShortcutHostPermission(String callingPackage, int userId, int pid, int uid) {
+            return false;
+        }
+    }
+
     /** 模拟极少数改名 ROM：只有 outer 四参方法。 */
     public static class FakeOuterOnlyService {
         public Context mContext;
@@ -126,6 +139,8 @@ public class LogicTest {
         testFallbackToCurrentApplication();
         testBadArgsSafe();
         testOuterFallback();
+        testInnerHookFailureFallsBackToOuter();
+        testBothHooksFailNoThrow();
         System.out.println("ALL LOGIC TESTS PASSED (" + passed + " assertions)");
     }
 
@@ -362,5 +377,39 @@ public class LogicTest {
         app("com.example.sysouter", ApplicationInfo.FLAG_SYSTEM, true);
         MethodHookParam p2 = invoke(h, svc, "com.example.sysouter", 0, 1234, 10001);
         check(!p2.resultSet, "outer 回退也必须拒绝系统应用");
+    }
+
+    // 16. inner 方法存在但 hook 安装失败：不崩溃，继续回退尝试 outer
+    static void testInnerHookFailureFallsBackToOuter() {
+        resetAll();
+        XposedHelpers.targetClass = FakeBothService.class;
+        XposedHelpers.throwOnHookMethods.add("hasShortcutHostPermissionInner");
+        app("com.example.fallbackouter", 0, true);
+        loadAndroid();
+        checkEq(XposedHelpers.HOOKS.size(), 1, "inner 安装失败后应回退安装 outer（1 个 Hook）");
+        XposedHelpers.Hooked h = XposedHelpers.HOOKS.get(0);
+        checkEq(h.methodName, "hasShortcutHostPermission", "失败回退目标应为 outer");
+        check(hasLogStartingWith("HomeLink: hook hasShortcutHostPermissionInner failed"), "应记录 inner 安装失败日志");
+        check(hasLogStartingWith("HomeLink: hooked hasShortcutHostPermission"), "应记录 outer 安装成功日志");
+        check(!hasLogStartingWith("HomeLink: load failed"), "失败回退不应走到最外层 load failed");
+
+        FakeBothService svc = new FakeBothService();
+        svc.mContext = ctx;
+        MethodHookParam p = invoke(h, svc, "com.example.fallbackouter", 0, 1234, 10001);
+        check(p.resultSet && Boolean.TRUE.equals(p.getResult()), "回退到 outer 后仍应能放行第三方桌面");
+    }
+
+    // 17. inner 与 outer 的 hook 安装都失败：不抛异常、不装 Hook，日志说明清楚
+    static void testBothHooksFailNoThrow() {
+        resetAll();
+        XposedHelpers.targetClass = FakeBothService.class;
+        XposedHelpers.throwOnHookMethods.add("hasShortcutHostPermissionInner");
+        XposedHelpers.throwOnHookMethods.add("hasShortcutHostPermission");
+        loadAndroid();
+        check(XposedHelpers.HOOKS.isEmpty(), "两个 hook 都失败时不应留下 Hook");
+        check(hasLogStartingWith("HomeLink: hook hasShortcutHostPermissionInner failed"), "应记录 inner 失败日志");
+        check(hasLogStartingWith("HomeLink: hook hasShortcutHostPermission failed"), "应记录 outer 失败日志");
+        check(hasLogStartingWith("HomeLink: no hook installed on this ROM"), "应记录最终未安装任何 Hook");
+        check(!hasLogStartingWith("HomeLink: load failed"), "单次 hook 失败不应表现为 load failed");
     }
 }

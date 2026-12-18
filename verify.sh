@@ -145,6 +145,7 @@ for s in com.android.server.pm.ShortcutService hasShortcutHostPermissionInner ha
 done
 grep -q "loaded in system_server" <<<"$STRINGS" || fail "缺少加载日志文案 loaded in system_server"
 grep -q "grant shortcut host permission to " <<<"$STRINGS" || fail "缺少放行日志文案 grant shortcut host permission to"
+grep -q "no hook installed on this ROM" <<<"$STRINGS" || fail "缺少未装 Hook 日志文案 no hook installed on this ROM"
 grep -q "HomeLink: " <<<"$STRINGS" || fail "缺少日志 tag HomeLink: "
 ! grep -qi "bitpit" <<<"$STRINGS" || fail "dex 仍含 hardcode 包名 bitpit"
 grep -q "com.android.systemui" <<<"$STRINGS" || fail "dex 缺少 systemui 排除项"

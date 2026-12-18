@@ -57,18 +57,34 @@ public class HomeLink implements IXposedHookLoadPackage {
             boolean hasOuter = XposedHelpers.findMethodExactIfExists(
                     cls, METHOD_OUTER, String.class, int.class, int.class, int.class) != null;
 
-            // 优先 hook inner（唯一比对逻辑）；极少数定制 ROM 若改名则退到 outer
-            if (hasInner) {
-                XposedHelpers.findAndHookMethod(cls, METHOD_INNER,
-                        String.class, int.class, new Hooker());
-                log("hooked " + METHOD_INNER);
-            } else if (hasOuter) {
-                XposedHelpers.findAndHookMethod(cls, METHOD_OUTER,
-                        String.class, int.class, int.class, int.class, new Hooker());
-                log("hooked " + METHOD_OUTER);
-            } else {
+            if (!hasInner && !hasOuter) {
                 log("target method not found on this ROM");
+                return;
             }
+
+            // 优先 hook inner（唯一比对逻辑）；极少数定制 ROM 若改名则退到 outer。
+            // inner 存在但 "安装 hook 本身失败"（不是方法不存在）时，同样退到 outer 再试一次。
+            if (hasInner) {
+                try {
+                    XposedHelpers.findAndHookMethod(cls, METHOD_INNER,
+                            String.class, int.class, new Hooker());
+                    log("hooked " + METHOD_INNER);
+                    return;
+                } catch (Throwable innerFail) {
+                    log("hook " + METHOD_INNER + " failed: " + Log.getStackTraceString(innerFail));
+                }
+            }
+            if (hasOuter) {
+                try {
+                    XposedHelpers.findAndHookMethod(cls, METHOD_OUTER,
+                            String.class, int.class, int.class, int.class, new Hooker());
+                    log("hooked " + METHOD_OUTER);
+                    return;
+                } catch (Throwable outerFail) {
+                    log("hook " + METHOD_OUTER + " failed: " + Log.getStackTraceString(outerFail));
+                }
+            }
+            log("no hook installed on this ROM");
         } catch (Throwable t) {
             log("load failed: " + Log.getStackTraceString(t));
         }

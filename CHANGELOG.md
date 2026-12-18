@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.0.1] - 2026-12-19
+
+健壮性修复：Hook 安装改为「逐级回退」，覆盖「inner 方法存在但安装 hook 失败」的 ROM 场景。
+
+### 变更
+
+- `handleLoadPackage`：`hasShortcutHostPermissionInner` 存在但 `findAndHookMethod` 抛异常时，不再直接落入最外层 `load failed` 而放弃，而是记录 `hook hasShortcutHostPermissionInner failed: ...` 后继续尝试 outer `hasShortcutHostPermission`；两者都失败时记录 `no hook installed on this ROM`，仍不外抛。方法不存在（`hasInner == false`）时的原有探测回退路径保持不变。
+- 无行为变更：放行/拒绝判定、日志格式、R8 规则、构建参数、Manifest/作用域均与 1.0.0 相同；已跑通的 1.0.0 真机行为不受影响。
+- 逻辑测试扩展：新增 FakeBothService 场景 2 个（共 **65 项断言**）——inner 安装失败回退 outer 后仍能正确放行第三方桌面；inner/outer 都安装失败时不抛异常、不留 Hook、日志完整。
+- `verify.sh` 增加 `no hook installed on this ROM` 文案引用断言。
+
+### 校验（verify.sh 全绿）
+
+- 签名 v1 有效且 v2/v3/v4 关闭；zipalign；badging：`io.github.elegantgeek.homelink` 1.0.1 (code 2)、label HomeLink、SDK 26/29、非 debuggable、无权限；APK 7 个条目；`xposed_init`、`xposedscope=@array/xposed_scope`（恰好 1 项 `android`）、meta-data 4 节点断言、dex 2 个类、入口 `public <init>()`、`beforeHookedMethod` 保留、引用齐全、无硬编码包名、口令全扫。
+- 体积 **6,721 B**，SHA-256 `a64a39561bcc405b5cb4fd448627c93e305c6375e5c57c277297ba7310b6da59`；连续两次构建 SHA-256 一致。
+- 真机回归：本次只改了 hook 安装失败时的回退分支，正常运行路径（inner 安装成功）与 1.0.0 完全一致，无需强制重装验证（重装覆盖即可）。
+
 ## [1.0.0] - 2026-12-18
 
 HomeLink 首个版本：独立 LSPosed 模块，让用户安装的第三方桌面（声明了 HOME Activity 的普通应用）在 `system_server` 的快捷方式权限校验里被当作默认桌面放行，从而读取、展示、触发应用快捷方式（app shortcuts）。

@@ -45,6 +45,8 @@ hasShortcutHostPermissionInner(String pkg, int userId)
 
 极少数定制 ROM 若把 inner 改名 / 内联，则探测并退到外层 `hasShortcutHostPermission(String callingPackage, int userId, int callingPid, int callingUid)`——两者 `args[0]` 是包名、`args[1]` 是 userId，Hook 回调通用。
 
+> 1.0.1 起：若 inner 方法存在但 `findAndHookMethod` 安装本身失败（抛异常），会记录 `hook hasShortcutHostPermissionInner failed: ...` 后继续尝试安装 outer；两条路径都失败时记录 `no hook installed on this ROM`，同样不外抛。
+
 ## 3. 刻意不改的东西
 
 | 不动 | 原因 |
